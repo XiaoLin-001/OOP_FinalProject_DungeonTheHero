@@ -136,6 +136,7 @@ static const int MON_HP_PER_LEVEL  = 20;
 static const int MON_DMG_PER_LEVEL = 5;
 static const int HP_POTION_HEAL    = 40;
 static const int MON_UNBEATABLE_GAP = 3;
+static const int TREASURE_EXP      = 50;
 
 Monster::Monster(int lv) {
     type = BlockType::MONSTER;
@@ -209,6 +210,25 @@ bool HpPotion::player_touched(Player& player, Maze& maze, int row, int col) {
     Sound::potion();
     player.heal(HP_POTION_HEAL);
     maze.setMessage("HP potion!  +" + std::to_string(HP_POTION_HEAL) + " HP");
+    maze.markEmpty(row, col);
+    player.setPos(row, col);
+    return true;
+}
+
+Treasure::Treasure() {
+    type = BlockType::TREASURE;
+    fill(" _ ",
+         "[$]",
+         "\\_/");
+}
+
+bool Treasure::player_touched(Player& player, Maze& maze, int row, int col) {
+    maze.playCellFx(player, row, col, "\033[7m", 2, 55, 45);
+    Sound::pickup();
+    player.collectTreasure();
+    player.gainEXP(TREASURE_EXP);
+    maze.setMessage("Treasure!  +" + std::to_string(TREASURE_EXP) + " EXP"
+                    "  (total " + std::to_string(player.getTreasuresCollected()) + ")");
     maze.markEmpty(row, col);
     player.setPos(row, col);
     return true;

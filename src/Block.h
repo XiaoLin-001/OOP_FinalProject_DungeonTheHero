@@ -5,7 +5,7 @@
 
 enum class BlockType {
     EMPTY, WALL, GOAL, KEY, OBSTACLE, PORTAL, MOVABLE_GOAL, MONSTER,
-    EXP_POTION, HP_POTION
+    EXP_POTION, HP_POTION, TREASURE
 };
 
 class Player;
@@ -101,6 +101,12 @@ public:
 class HpPotion : public Block {
 public:
     HpPotion();
+    bool player_touched(Player& player, Maze& maze, int row, int col) override;
+};
+
+class Treasure : public Block {
+public:
+    Treasure();
     bool player_touched(Player& player, Maze& maze, int row, int col) override;
 };
 

@@ -149,7 +149,7 @@ static std::vector<std::vector<char>> makeFrame(const char* a, const char* b, co
 Player::Player()
     : player_row(1), player_col(1), keyCollected(0), ATK(10),
       level(1), HP(100), maxHP(100), EXP(0), expToNext(100),
-      totalExp(0), monstersDefeated(0), frameIndex(0) {
+      totalExp(0), monstersDefeated(0), treasuresCollected(0), frameIndex(0) {
     frames.push_back(makeFrame(" o ",
                                "/|\\",
                                "/ \\"));

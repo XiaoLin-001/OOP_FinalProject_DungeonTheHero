@@ -41,6 +41,9 @@ struct RunContext {
 
 enum class RunOutcome { COMPLETED, ABORTED, DIED, TIMEOUT };
 
+// Defined after runMenu (which it reuses); returns 0 = resume, 1 = quit to menu.
+static int pauseMenu();
+
 static int floorTimeLimit(int level) {
     return 45 + 30 * level;
 }
@@ -100,6 +103,19 @@ static RunOutcome runGame(RunContext& ctx, Player& player, long& clearTime) {
             if (k < 0) continue;
             char dir = (char)k;
 
+            if (dir == 'p' || dir == 'P') {
+                time_t pauseStart = time(nullptr);
+                int pa = pauseMenu();
+                long paused = (long)(time(nullptr) - pauseStart);
+                floorStart += paused;            // keep the floor timer fair
+                player.shiftStartTime(paused);   // keep clear time / score fair
+                if (pa == 1) {
+                    clearTime = player.getElapsed();
+                    return RunOutcome::ABORTED;
+                }
+                continue;                        // resume: not recorded, no move
+            }
+
             ctx.recorded.push_back((int)(unsigned char)dir);
             if (dir == 'e' || dir == 'E') {
                 clearTime = player.getElapsed();
@@ -152,7 +168,8 @@ static void showResults(GameMode mode, bool dark, bool bright, bool timeAttack,
               << "    ATK " << player.getATK()
               << "    HP " << player.getHP() << "/" << player.getMaxHP() << "\n";
     std::cout << "  Monsters   : " << player.getMonstersDefeated()
-              << "    Total EXP " << player.getTotalExp() << "\n\n";
+              << "    Total EXP " << player.getTotalExp() << "\n";
+    std::cout << "  Treasures  : " << player.getTreasuresCollected() << "\n\n";
     std::cout << "  Base (difficulty) : " << sc.base << "\n";
     std::cout << "  Time bonus        : " << sc.timeBonus << "\n";
     std::cout << "  Monster bonus     : " << sc.monsterBonus << "\n";
@@ -288,6 +305,19 @@ static int runMenu(const std::string& title, const std::vector<std::string>& row
     }
 }
 
+static int pauseMenu() {
+    std::vector<std::string> rows;
+    rows.push_back("Resume");
+    rows.push_back("Back to Menu");
+    int sel = 0;
+    while (true) {
+        int k = runMenu("P A U S E D", rows, sel,
+                        "Up/Down move    Enter select    Esc/P resume");
+        if (k == NAV_BACK || k == 'p' || k == 'P') { Sound::back(); return 0; }
+        if (k == NAV_ENTER || k == NAV_RIGHT)      { Sound::select(); return sel; }
+    }
+}
+
 static GameMode chooseDifficulty(bool& chosen) {
     chosen = false;
     const GameMode modes[3] = { GameMode::EASY, GameMode::NORMAL, GameMode::HARD };
@@ -382,6 +412,45 @@ static void replayMenu() {
     }
 }
 
+static void leaderboardMenu() {
+    std::vector<ReplayRecord> recs = loadReplays(REPLAY_DIR);
+    std::sort(recs.begin(), recs.end(),
+              [](const ReplayRecord& a, const ReplayRecord& b) { return a.score > b.score; });
+
+    int shown = (int)(recs.size() < 10 ? recs.size() : 10);
+    std::vector<std::string> rows;
+    if (shown == 0) {
+        rows.push_back("(no scores yet -- clear the maze to record one)");
+    } else {
+        for (int i = 0; i < shown; ++i) {
+            const ReplayRecord& r = recs[i];
+            std::string mods = r.darkness ? "Dark" : (r.fullbright ? "Bright" : "-");
+
+            std::string rank = "#" + std::to_string(i + 1);
+            while (rank.size() < 4) rank += ' ';
+
+            std::string sc = std::to_string(r.score);
+            while (sc.size() < 6) sc = " " + sc;
+
+            std::string md = modeName(intToMode(r.mode));
+            while (md.size() < 7) md += ' ';
+
+            rows.push_back(rank + "sc " + sc + "   " + md + " "
+                           + std::to_string(r.clearTime) + "s   " + mods);
+        }
+    }
+
+    int sel = 0;
+    while (true) {
+        int k = runMenu("L E A D E R B O A R D   -   T O P   1 0", rows, sel,
+                        "Up/Down move    Enter/Esc back");
+        if (k == NAV_BACK || k == NAV_LEFT || k == NAV_ENTER || k == NAV_RIGHT) {
+            Sound::back();
+            return;
+        }
+    }
+}
+
 int main() {
 #ifdef _WIN32
     enableAnsiOnWindows();
@@ -400,6 +469,7 @@ int main() {
         items.push_back("Play");
         items.push_back("Mode");
         items.push_back("Replay");
+        items.push_back("Leaderboard");
         items.push_back("Quit");
 
         int k = runMenu("B R A V E ' S   M A Z E   T O U R", items, sel,
@@ -407,8 +477,8 @@ int main() {
 
         int action = -1;
         if (k == NAV_ENTER || k == NAV_RIGHT) action = sel;
-        else if (k >= '1' && k <= '4')        action = k - '1';
-        else if (k == 'q' || k == 'Q')        action = 3;
+        else if (k >= '1' && k <= '5')        action = k - '1';
+        else if (k == 'q' || k == 'Q')        action = 4;
         else continue;
 
         if (action == 0) {
@@ -481,6 +551,9 @@ int main() {
             Sound::select();
             replayMenu();
         } else if (action == 3) {
+            Sound::select();
+            leaderboardMenu();
+        } else if (action == 4) {
             Sound::select();
             std::cout << CLEAR;
             std::cout << "Farewell, brave one!\n";

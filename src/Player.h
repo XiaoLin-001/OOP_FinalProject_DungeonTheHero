@@ -25,6 +25,7 @@ private:
     int EXP, expToNext;
     int totalExp;
     int monstersDefeated;
+    int treasuresCollected;
 
     std::vector<std::vector<std::vector<char>>> frames;
     int frameIndex;
@@ -58,6 +59,9 @@ public:
     int getMonstersDefeated() const { return monstersDefeated; }
     void defeatMonster() { monstersDefeated++; }
 
+    int getTreasuresCollected() const { return treasuresCollected; }
+    void collectTreasure() { treasuresCollected++; }
+
     void gainEXP(int amount);
     void takeDamage(int dmg);
     void heal(int amount);
@@ -66,6 +70,7 @@ public:
 
     char render(int sr, int sc) const { return frames[frameIndex][sr][sc]; }
     long getElapsed() const { return (long)(time(nullptr) - startTime); }
+    void shiftStartTime(long secs) { startTime += secs; }
 };
 
 #endif

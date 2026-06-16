@@ -17,10 +17,11 @@ Normal / Hard 每次開始都會生成不同的地圖（保證 Goal 必定可達
 ## 主選單
 
 ```
-Play    選難度（Easy / Normal / Hard）後開始
-Mode    開關額外模組
-Replay  觀看已存檔的遊玩紀錄
-Quit    結束遊戲
+Play         選難度（Easy / Normal / Hard）後開始
+Mode         開關額外模組
+Replay       觀看已存檔的遊玩紀錄
+Leaderboard  依分數排序顯示前 10 名紀錄
+Quit         結束遊戲
 ```
 
 選單一律用**方向鍵操作**：**↑/↓** 移動游標（`>` 指向目前選項），**Enter** 選擇。在 Mode 畫面用 **Enter / Space / ←/→** 切換該模組開關。按 **Esc** 回到上一層（數字鍵 1~4 仍可直接選）。遊戲進行中按 **E** 會回到主選單（不會直接關閉視窗），要結束程式請在主選單選 Quit。
@@ -94,6 +95,10 @@ Darkness 與 Full-bright 互斥；Monster、Time Attack 可與任一自由搭配
 
 `replays/` 為本機資料，已被 `.gitignore` 忽略。
 
+## 排行榜（Leaderboard）
+
+主選單選 **Leaderboard** 會讀取 `replays/` 內所有紀錄，依**分數由高到低**列出前 10 名（顯示分數、難度、通關時間、模組）。純讀取既有回放檔，不影響任何遊戲流程；按 **Enter / Esc** 返回。沒有任何紀錄時會顯示提示。
+
 ## 分數計算
 
 通關（四層全破）後會結算分數，公式：
@@ -129,7 +134,7 @@ Darkness 與 Full-bright 互斥；Monster、Time Attack 可與任一自由搭配
     └── maze_1.txt ~ maze_4.txt
 ```
 
-執行時請在**專案根目錄**啟動，程式會以相對路徑讀取 `maps/`（Easy 模式）並在根目錄寫入 `replays.txt`。
+執行時請在**專案根目錄**啟動，程式會以相對路徑讀取 `maps/`（Easy 模式）並把每局紀錄寫入 `replays/` 資料夾（一局一檔）。
 
 ## 編譯與執行
 
@@ -162,6 +167,7 @@ g++ -std=c++11 -static -o brave_tour.exe src/*.cpp -lwinmm
 | `A` | 向左移動 |
 | `S` | 向下移動 |
 | `D` | 向右移動 |
+| `P` | 暫停（開啟 Resume / Back to Menu 選單；再按 P 或 Esc 繼續） |
 | `E` | 離開遊戲 |
 
 - **按一下立即移動**，不需要按 Enter。
@@ -192,6 +198,7 @@ g++ -std=c++11 -static -o brave_tour.exe src/*.cpp -lwinmm
 | `o / -|-` | 鑰匙 Key，撿起後消失 |
 | `X` | 障礙物 Obstacle，需用攻擊力打破 |
 | `@ O @` | 傳送門 Portal，成對出現 |
+| `[$]` | 寶藏 Treasure，撿起 +50 EXP（金色，每層 N 個，所有模式皆會出現） |
 
 ## 遊戲規則
 
@@ -209,7 +216,8 @@ Block（基底：3x3 symbol、是否可見、type、player_touched）
  │    └─ MovableGoal          （會移動的終點）
  ├─ Key                       （鑰匙）
  ├─ Obstacle                  （障礙物）
- └─ Portal                    （傳送門）
+ ├─ Portal                    （傳送門）
+ └─ Treasure                  （寶藏，撿起 +EXP）
 
 Player：座標、鑰匙數、攻擊力 ATK=10、動畫、計時
 Maze  ：vector2d<Block*> 地圖、讀檔、隨機放置道具、渲染畫面

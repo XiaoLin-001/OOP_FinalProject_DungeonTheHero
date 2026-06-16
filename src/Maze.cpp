@@ -133,6 +133,11 @@ void Maze::placeItems() {
     for (int k = 0; k < nObs && idx < empties.size(); ++k, ++idx)
         setBlock(empties[idx].first, empties[idx].second, new Obstacle());
 
+    // Treasures: walk-through bonus collectibles (like keys, never block a path).
+    int nTreasure = level;
+    for (int k = 0; k < nTreasure && idx < empties.size(); ++k, ++idx)
+        setBlock(empties[idx].first, empties[idx].second, new Treasure());
+
     std::vector<std::pair<int, int>> required = keyCells;
     required.push_back(std::make_pair(goalRow, goalCol));
 
@@ -302,6 +307,7 @@ static const char* colorFor(BlockType t) {
         case BlockType::MONSTER:      return "\033[91m";
         case BlockType::EXP_POTION:   return "\033[92m";
         case BlockType::HP_POTION:    return "\033[95m";
+        case BlockType::TREASURE:     return "\033[1;33m";
         default:                      return "";
     }
 }
@@ -398,7 +404,7 @@ void Maze::printMaze(Player& player) {
         << " " << player.getEXP() << "/" << player.getExpToNext() << EOL;
     buf << "+--------------------------------------------------+" << EOL;
     if (!replayTag)
-        buf << " Controls:  W/A/S/D = move    E = exit" << EOL;
+        buf << " Controls:  W/A/S/D = move    P = pause    E = exit" << EOL;
     if (!message.empty())
         buf << " >> " << message << EOL;
 
